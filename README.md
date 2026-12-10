@@ -8,7 +8,7 @@
 - Живые примеры функций, условий, `List`, `Set`, очереди FIFO и `Future`.
 - Экран первого приложения: метка слева, Git кнопка по центру, СмолГУ справа, кот по центру снизу с отступом 42 px. Нажатие на кота переключает текст.
 - Форма мероприятия: восемь вопросов с текстовыми полями, выбором даты и времени, Radio, Dropdown, Slider, Switch и Checkbox. Кнопка внизу показывает все ответы в диалоге. Ответы остаются на устройстве только до закрытия диалога; серверу они не отправляются.
-- Экран Firebase Authentication с регистрацией, входом, восстановлением пароля и выходом. Он включается после подключения Firebase проекта.
+- Экран Firebase Authentication с регистрацией, входом, восстановлением пароля и выходом. Подключён к отдельному проекту `dart-flutter-lab-rodion`.
 
 Курс предлагал выполнить форму и авторизацию в FlutterFlow. Здесь оба экрана реализованы непосредственно в Flutter, чтобы они входили в одно Android приложение и код был доступен в Android Studio.
 
@@ -21,20 +21,11 @@ flutter pub get
 flutter run
 ```
 
-Можно выбрать Android устройство или Chrome. Без Firebase параметров остальные разделы и форма работают, а экран входа показывает инструкцию по подключению.
+Можно выбрать Android устройство или Chrome. Конфигурация Firebase для Android и Web уже включена в приложение.
 
-## Подключение Firebase
+## Firebase
 
-1. Создайте Firebase проект в [Firebase Console](https://console.firebase.google.com/) и зарегистрируйте Android приложение с package ID `com.rodionroslakovv.dart_flutter_lab`. Для запуска в браузере зарегистрируйте также Web приложение.
-2. В Firebase Console откройте Authentication → Sign-in method и включите Email/Password.
-3. Скопируйте `firebase_config.example.json` в `firebase_config.json` и заполните значения из настроек соответствующего приложения Firebase. Для Android и Web используются разные `appId`; при необходимости храните два локальных файла конфигурации и передавайте подходящий в команду запуска.
-4. Запускайте с конфигурацией:
-
-```sh
-flutter run --dart-define-from-file=firebase_config.json
-```
-
-Файл `firebase_config.json` исключён из Git. Параметры Firebase Client SDK являются идентификаторами приложения, а доступ к пользовательским данным должен защищаться правилами Firebase и настройками Authentication. Приложение не сохраняет пароль локально.
+Создан отдельный [Firebase проект](https://console.firebase.google.com/project/dart-flutter-lab-rodion/overview) с Android и Web приложениями. В Authentication включён Email/Password. Публичные идентификаторы клиентского SDK находятся в `lib/firebase_settings.dart`; дополнительный файл конфигурации для запуска не требуется. Приложение не сохраняет пароль локально.
 
 ## Проверки
 
