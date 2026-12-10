@@ -91,14 +91,13 @@ class _AuthPageState extends State<AuthPage> {
 
   @override
   Widget build(BuildContext context) => ListView(
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
     padding: const EdgeInsets.all(20),
     children: [
-      Text(
-        'Firebase авторизация',
-        style: Theme.of(context).textTheme.headlineMedium,
-      ),
+      Text('Аккаунт', style: Theme.of(context).textTheme.headlineMedium),
       const SizedBox(height: 8),
-      const Text('Регистрация, вход, восстановление пароля и выход по email.'),
+      const Text('Вход, регистрация и восстановление доступа по email.'),
       const SizedBox(height: 18),
       if (!widget.firebaseReady)
         Card(
