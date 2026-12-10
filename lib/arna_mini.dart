@@ -1,9 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'data/ent_content.dart';
 import 'screens/auth_page.dart';
+import 'screens/ent_registration_page.dart';
+import 'screens/mascot_page.dart';
 
 const arnaPurple = Color(0xFF5A4FDD);
 const arnaForest = Color(0xFF214534);
@@ -88,8 +92,16 @@ class _ArnaShellState extends State<ArnaShell> {
 
   void catTap() {
     setState(() => catTilt = !catTilt);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Мяу! Одно задание — уже шаг к цели 🐾')),
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => Scaffold(
+          appBar: AppBar(title: const Text('Кот ARNA')),
+          body: const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: MascotPage(),
+          ),
+        ),
+      ),
     );
   }
 
@@ -991,19 +1003,106 @@ class _Profile extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      AuthPage(firebaseReady: firebaseReady, firebaseError: firebaseError),
+      if (!firebaseReady)
+        AuthPage(firebaseReady: firebaseReady, firebaseError: firebaseError),
       if (firebaseReady)
         StreamBuilder<User?>(
           stream: FirebaseAuth.instance.authStateChanges(),
-          builder: (context, snapshot) => Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              snapshot.data == null
-                  ? 'Можно войти через Firebase. Прогресс остаётся на устройстве.'
-                  : 'Вход выполнен. Синхронизация с основным ARNA Tutor пока не подключена.',
-            ),
-          ),
+          builder: (context, snapshot) {
+            final user = snapshot.data ?? FirebaseAuth.instance.currentUser;
+            if (user == null) {
+              return Column(
+                children: [
+                  AuthPage(
+                    firebaseReady: firebaseReady,
+                    firebaseError: firebaseError,
+                  ),
+                  const Padding(
+                    padding: EdgeInsets.all(12),
+                    child: Text(
+                      'Войдите или зарегистрируйтесь, чтобы сохранить учебный план и открыть ссылки проекта.',
+                    ),
+                  ),
+                ],
+              );
+            }
+            final document = FirebaseFirestore.instance
+                .collection('users')
+                .doc(user.uid);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                AuthPage(
+                  firebaseReady: firebaseReady,
+                  firebaseError: firebaseError,
+                ),
+                StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+                  stream: document.snapshots(),
+                  builder: (context, planSnapshot) {
+                    if (planSnapshot.hasError) {
+                      return const Card(
+                        child: Padding(
+                          padding: EdgeInsets.all(16),
+                          child: Text(
+                            'Не удалось загрузить сохранённый план. Проверьте подключение.',
+                          ),
+                        ),
+                      );
+                    }
+                    final plan = planSnapshot.data?.data()?['entPlan'];
+                    if (plan is! Map) return const SizedBox.shrink();
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          'План сохранён для ${plan['name'] ?? user.email}. Предмет: ${plan['profileSubject'] ?? 'не выбран'}.',
+                        ),
+                      ),
+                    );
+                  },
+                ),
+                EntRegistrationPage(
+                  key: ValueKey(user.uid),
+                  user: user,
+                  onSave: (answers) async {
+                    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+                      throw StateError('Сеанс изменился. Войдите заново.');
+                    }
+                    await document.set({
+                      'entPlan': answers,
+                      'updatedAt': FieldValue.serverTimestamp(),
+                    }, SetOptions(merge: true));
+                  },
+                ),
+                const SizedBox(height: 12),
+                CourseLinks(
+                  onGit: () => _openProfileLink(
+                    context,
+                    'https://github.com/rodionroslakovv-eng/dart-flutter-lab',
+                  ),
+                  onSmolgu: () =>
+                      _openProfileLink(context, 'https://smolgu.ru/'),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'Аккаунт и учебный план хранятся в Firebase. Результаты практики остаются на этом устройстве; с основным ARNA Tutor синхронизации нет.',
+                ),
+              ],
+            );
+          },
         ),
     ],
   );
+}
+
+Future<void> _openProfileLink(BuildContext context, String url) async {
+  final opened = await launchUrl(
+    Uri.parse(url),
+    mode: LaunchMode.externalApplication,
+  );
+  if (!opened && context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Не удалось открыть ссылку')));
+  }
 }

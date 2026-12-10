@@ -33,10 +33,12 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const ArnaMini(firebaseReady: false));
-    await tester.tap(find.descendant(
-      of: find.byType(NavigationBar),
-      matching: find.byIcon(Icons.quiz_outlined),
-    ));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byIcon(Icons.quiz_outlined),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('√50 − √18 + √8 = ?'), findsOneWidget);
     await tester.tap(find.byKey(const Key('answer-1')));
